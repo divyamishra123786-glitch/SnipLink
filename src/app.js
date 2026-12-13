@@ -1,6 +1,8 @@
 const path = require('path');
 const express = require('express');
 const { getConfig } = require('./config');
+const { createStorage } = require('./storage');
+const { createLinksRouter } = require('./routes/links');
 
 /**
  * Create and configure the Express application.
@@ -8,9 +10,11 @@ const { getConfig } = require('./config');
  */
 function createApp(options = {}) {
   const config = getConfig(options);
+  const storage = createStorage(config.dataFile);
   const app = express();
 
   app.locals.config = config;
+  app.locals.storage = storage;
 
   // Parse JSON payloads with a strict 10kb limit
   app.use(express.json({ limit: '10kb' }));
@@ -22,6 +26,9 @@ function createApp(options = {}) {
       uptime: Math.floor(process.uptime()),
     });
   });
+
+  // API routes
+  app.use('/api/links', createLinksRouter(storage));
 
   // Serve static frontend assets from /public
   app.use(express.static(path.join(__dirname, '..', 'public')));
