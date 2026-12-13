@@ -267,16 +267,6 @@ Redirects (`302 Found`) to the destination URL and records the click. Returns `4
    - `BASE_URL`: `https://your-service-name.onrender.com`
 4. **Warning**: On Render's free tier, local disk changes (`data/links.json`) are wiped when the instance restarts or redeploys. Attach a persistent disk or swap `src/storage.js` for a database for production use.
 
-## Screenshots
-
-| Dark Mode | Light Mode |
-| --- | --- |
-| ![SnipLink Dark Mode](assets/screenshot-dark.png) | ![SnipLink Light Mode](assets/screenshot-light.png) |
-
-| Analytics Modal | Mobile (320px) |
-| --- | --- |
-| ![SnipLink Stats Modal](assets/screenshot-stats.png) | ![SnipLink Mobile View](assets/screenshot-mobile.png) |
-
 ## Future Improvements
 
 - Swap `src/storage.js` for SQLite or PostgreSQL
