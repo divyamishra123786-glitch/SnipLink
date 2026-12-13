@@ -3,6 +3,7 @@ const express = require('express');
 const { getConfig } = require('./config');
 const { createStorage } = require('./storage');
 const { createLinksRouter } = require('./routes/links');
+const { createRedirectRouter } = require('./routes/redirect');
 
 /**
  * Create and configure the Express application.
@@ -32,6 +33,9 @@ function createApp(options = {}) {
 
   // Serve static frontend assets from /public
   app.use(express.static(path.join(__dirname, '..', 'public')));
+
+  // Short-link redirect handler (must come after API and static routes)
+  app.use('/', createRedirectRouter(storage));
 
   return app;
 }
