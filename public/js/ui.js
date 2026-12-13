@@ -123,6 +123,76 @@
     openModal('delete-modal');
   }
 
+  async function openStatsModal(code) {
+    const titleEl = document.getElementById('stats-modal-title');
+    const body = document.getElementById('stats-modal-body');
+    titleEl.textContent = `sniplink ~ stats /${code}`;
+    body.innerHTML = '<p class="muted-text">Loading analytics...</p>';
+    openModal('stats-modal');
+
+    try {
+      const stats = await global.SnipAPI.getStats(code);
+      const chartSvg = global.SnipChart
+        ? global.SnipChart.renderClicksBarChart(stats.clicksPerDay)
+        : '';
+
+      const referrersHtml =
+        stats.topReferrers && stats.topReferrers.length > 0
+          ? stats.topReferrers
+              .map(
+                (r) => `
+                <li class="stat-list-item">
+                  <span>${escapeHtml(r.referrer)}</span>
+                  <strong>${Number(r.clicks)}</strong>
+                </li>`
+              )
+              .join('')
+          : '<li class="stat-list-empty">No referrer data yet</li>';
+
+      const devices = stats.deviceBreakdown || {};
+      const deviceRows = ['desktop', 'mobile', 'tablet', 'bot']
+        .map(
+          (key) => `
+          <li class="stat-list-item">
+            <span class="device-name">${key}</span>
+            <strong>${Number(devices[key] || 0)}</strong>
+          </li>`
+        )
+        .join('');
+
+      body.innerHTML = `
+        <div class="stats-header">
+          <div class="stats-url-wrap">
+            <a href="${escapeHtml(stats.shortUrl)}" target="_blank" rel="noopener noreferrer" class="short-link">${escapeHtml(stats.shortUrl)}</a>
+            <div class="stats-dest" title="${escapeHtml(stats.url)}">${escapeHtml(stats.url)}</div>
+          </div>
+          <div class="stats-total-box">
+            <span class="stats-total-label">TOTAL CLICKS</span>
+            <span class="stats-total-num">${Number(stats.totalClicks || 0)}</span>
+          </div>
+        </div>
+
+        <div class="stats-chart-card">
+          <div class="stats-subhead">Last 14 days</div>
+          ${chartSvg}
+        </div>
+
+        <div class="stats-grid">
+          <div class="stats-panel">
+            <div class="stats-subhead">Top referrers</div>
+            <ul class="stat-list">${referrersHtml}</ul>
+          </div>
+          <div class="stats-panel">
+            <div class="stats-subhead">Device breakdown</div>
+            <ul class="stat-list">${deviceRows}</ul>
+          </div>
+        </div>
+      `;
+    } catch (err) {
+      body.innerHTML = `<p class="inline-error">${escapeHtml(err.message)}</p>`;
+    }
+  }
+
   function renderLinksList(container, links, { animateNewest = false } = {}) {
     if (!links || links.length === 0) {
       container.innerHTML = `
@@ -216,6 +286,7 @@
     copyToClipboard,
     openQrModal,
     openDeleteModal,
+    openStatsModal,
     renderLinksList,
   };
 })(window);
