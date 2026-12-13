@@ -1,4 +1,5 @@
 const express = require('express');
+const QRCode = require('qrcode');
 const { validateUrl, validateAlias, validateExpiry } = require('../validators');
 const { generateUniqueCode } = require('../utils/idGenerator');
 const { getOwnerHash } = require('../utils/ownerToken');
@@ -217,6 +218,35 @@ function createLinksRouter(storage) {
         topReferrers,
         deviceBreakdown,
       });
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  // GET /api/links/:code/qr — Return an SVG QR code for the short URL
+  router.get('/:code/qr', async (req, res, next) => {
+    try {
+      const link = await storage.findByCode(req.params.code);
+      if (!link) {
+        return res.status(404).json({
+          error: { code: 'NOT_FOUND', message: 'Link not found.' },
+        });
+      }
+
+      const shortUrl = buildShortUrl(req, link.code);
+      const svg = await QRCode.toString(shortUrl, {
+        type: 'svg',
+        margin: 2,
+        width: 240,
+        color: {
+          dark: '#0c0a07',
+          light: '#fbf6ea',
+        },
+      });
+
+      res.set('Content-Type', 'image/svg+xml; charset=utf-8');
+      res.set('Cache-Control', 'public, max-age=3600');
+      return res.send(svg);
     } catch (err) {
       return next(err);
     }
