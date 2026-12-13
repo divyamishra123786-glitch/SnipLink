@@ -1,0 +1,30 @@
+{
+  "name": "sniplink",
+  "version": "1.0.0",
+  "description": "Fast terminal-inspired URL shortener with custom aliases, expiry, QR codes, and click analytics.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "url-shortener",
+    "express",
+    "nodejs",
+    "analytics",
+    "cli-ui"
+  ],
+  "author": "Divya Mishra",
+  "license": "MIT",
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.1.0",
+    "qrcode": "^1.5.4"
+  }
+}
