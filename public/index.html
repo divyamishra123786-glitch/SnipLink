@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SnipLink — Terminal URL Shortener</title>
+  <meta name="description" content="Fast terminal-inspired URL shortener with custom aliases, expiry, QR codes, and click analytics." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c0a07'/%3E%3Ctext x='5' y='22' font-family='monospace' font-weight='bold' font-size='18' fill='%23f59e0b'%3E%3E_%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="bg-texture" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand" aria-label="SnipLink home">
+        <span class="brand-prompt">&gt;_</span>
+        <span>snip<span class="brand-slash">/</span>link</span>
+      </a>
+      <div class="topbar-actions">
+        <span class="kbd-hint" title="Press / to focus URL input">
+          <kbd>/</kbd> focus
+        </span>
+        <button
+          type="button"
+          id="theme-toggle"
+          class="icon-btn"
+          aria-label="Toggle light and dark theme"
+          title="Toggle theme"
+        >
+          <i data-lucide="sun" class="icon-sun"></i>
+          <i data-lucide="moon" class="icon-moon"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div id="api-banner" class="api-banner hidden" role="alert">
+      <div class="api-banner-text">
+        <i data-lucide="wifi-off"></i>
+        <span id="api-banner-message">Connection issue: unable to reach SnipLink API.</span>
+      </div>
+      <button type="button" id="api-banner-dismiss" class="icon-btn-sm" aria-label="Dismiss error banner">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+
+    <section class="hero">
+      <p class="hero-tag">$ sniplink --fast --private</p>
+      <h1 class="hero-title">Shorten. Share. Track.</h1>
+      <p class="hero-subtitle">
+        Minimalist link shortening with custom aliases, auto-expiry, SVG QR codes, and real-time click analytics.
+      </p>
+    </section>
+
+    <section class="terminal-card" aria-label="Shorten URL">
+      <div class="terminal-bar">
+        <div class="terminal-dots" aria-hidden="true">
+          <span class="dot dot-amber"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+        </div>
+        <div class="terminal-title">sniplink ~ shorten</div>
+        <div class="terminal-status">READY</div>
+      </div>
+
+      <form id="shorten-form" class="terminal-body" novalidate>
+        <div class="prompt-row">
+          <label for="url-input" class="prompt-prefix">
+            <span class="prompt-symbol">$</span> snip
+          </label>
+          <div class="prompt-input-wrap">
+            <input
+              type="url"
+              id="url-input"
+              name="url"
+              class="prompt-input"
+              placeholder="https://example.com/your-long-url"
+              autocomplete="off"
+              spellcheck="false"
+              required
+              aria-describedby="url-error"
+            />
+            <span class="block-cursor" aria-hidden="true"></span>
+          </div>
+        </div>
+
+        <div id="url-error" class="inline-error hidden" role="alert"></div>
+
+        <div class="options-row">
+          <div class="field-group">
+            <label for="alias-input" class="field-label">alias (optional)</label>
+            <div class="alias-wrap">
+              <span class="alias-prefix">/</span>
+              <input
+                type="text"
+                id="alias-input"
+                name="alias"
+                class="field-input alias-input"
+                placeholder="my-link"
+                maxlength="30"
+                autocomplete="off"
+                spellcheck="false"
+              />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="expiry-select" class="field-label">expires in</label>
+            <select id="expiry-select" name="expiresInDays" class="field-input field-select">
+              <option value="">Never</option>
+              <option value="1">1 day</option>
+              <option value="7">7 days</option>
+              <option value="30">30 days</option>
+            </select>
+          </div>
+
+          <div class="submit-wrap">
+            <button type="submit" id="shorten-btn" class="btn-primary">
+              <span class="btn-label">Shorten</span>
+              <i data-lucide="arrow-right" class="btn-icon"></i>
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <div id="result-card" class="result-card hidden" aria-live="polite">
+        <div class="result-header">
+          <span class="result-badge">
+            <i data-lucide="check-circle-2"></i>
+            LINK CREATED
+          </span>
+          <span id="result-meta" class="result-meta"></span>
+        </div>
+        <div class="result-main">
+          <a id="result-short-url" href="#" target="_blank" rel="noopener noreferrer" class="result-url"></a>
+          <div class="result-actions">
+            <button type="button" id="result-copy-btn" class="btn-secondary">
+              <i data-lucide="copy"></i>
+              <span>Copy</span>
+            </button>
+            <button type="button" id="result-qr-btn" class="btn-secondary">
+              <i data-lucide="qr-code"></i>
+              <span>QR</span>
+            </button>
+            <a id="result-open-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn-secondary">
+              <i data-lucide="external-link"></i>
+              <span>Open</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="links-section" aria-label="Your shortened links">
+      <div class="links-toolbar">
+        <div class="links-heading-wrap">
+          <h2 class="section-title">Your links</h2>
+          <span id="links-count" class="count-pill">0</span>
+        </div>
+        <div class="links-controls">
+          <div class="search-wrap">
+            <i data-lucide="search" class="search-icon"></i>
+            <input
+              type="search"
+              id="search-input"
+              class="control-input search-input"
+              placeholder="Filter code or URL..."
+              aria-label="Filter links by code or URL"
+            />
+          </div>
+          <select id="sort-select" class="control-input sort-select" aria-label="Sort links">
+            <option value="newest">Sort: Newest</option>
+            <option value="clicks">Sort: Most clicks</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="links-container" class="links-table-wrap">
+        <!-- Populated by ui.js -->
+      </div>
+
+      <div id="pagination-wrap" class="pagination-wrap hidden">
+        <button type="button" id="load-more-btn" class="btn-secondary">
+          Load more
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Stats Modal -->
+  <div id="stats-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="stats-modal-title">
+    <div class="modal-card modal-lg">
+      <div class="terminal-bar">
+        <div class="terminal-dots" aria-hidden="true">
+          <span class="dot dot-amber"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+        </div>
+        <div id="stats-modal-title" class="terminal-title">sniplink ~ stats</div>
+        <button type="button" class="icon-btn-sm modal-close" data-close-modal="stats-modal" aria-label="Close stats modal">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div id="stats-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- QR Modal -->
+  <div id="qr-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title">
+    <div class="modal-card modal-sm">
+      <div class="terminal-bar">
+        <div class="terminal-dots" aria-hidden="true">
+          <span class="dot dot-amber"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+        </div>
+        <div id="qr-modal-title" class="terminal-title">sniplink ~ qr</div>
+        <button type="button" class="icon-btn-sm modal-close" data-close-modal="qr-modal" aria-label="Close QR modal">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div id="qr-modal-body" class="modal-body qr-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Delete Confirm Modal -->
+  <div id="delete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+    <div class="modal-card modal-sm">
+      <div class="terminal-bar">
+        <div class="terminal-dots" aria-hidden="true">
+          <span class="dot dot-amber"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+        </div>
+        <div id="delete-modal-title" class="terminal-title">sniplink ~ confirm delete</div>
+        <button type="button" class="icon-btn-sm modal-close" data-close-modal="delete-modal" aria-label="Cancel delete">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-text">
+          Permanently delete <strong id="delete-target-code"></strong>? Existing short URLs will immediately return 404.
+        </p>
+        <div class="confirm-actions">
+          <button type="button" class="btn-secondary" data-close-modal="delete-modal">Cancel</button>
+          <button type="button" id="confirm-delete-btn" class="btn-danger">Delete link</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/chart.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
