@@ -697,3 +697,181 @@ kbd {
   flex-direction: column;
   gap: 0.5rem;
 }
+
+/* Links Table */
+.links-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.links-table thead {
+  background: var(--panel-elevated);
+  border-bottom: 1px solid var(--border);
+}
+
+.links-table th {
+  text-align: left;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.th-actions {
+  text-align: right !important;
+}
+
+.link-row {
+  border-bottom: 1px solid var(--border);
+  transition: background-color var(--transition);
+}
+
+.link-row:last-child {
+  border-bottom: none;
+}
+
+.link-row:hover {
+  background: var(--panel-elevated);
+}
+
+.links-table td {
+  padding: 0.78rem 0.9rem;
+  vertical-align: middle;
+}
+
+.short-link {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.short-link:hover {
+  text-decoration: underline;
+}
+
+.cell-url {
+  max-width: 280px;
+}
+
+.orig-url {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.clicks-num {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.cell-date {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.badge-expired {
+  display: inline-block;
+  padding: 0.1rem 0.45rem;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  background: rgba(248, 113, 113, 0.14);
+  color: var(--error);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+}
+
+.row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  background: var(--bg);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: color var(--transition), border-color var(--transition), transform var(--transition);
+}
+
+.action-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.action-btn-danger:hover {
+  color: var(--error);
+  border-color: var(--error);
+}
+
+.action-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.is-copied {
+  color: var(--success) !important;
+  border-color: var(--success) !important;
+}
+
+.empty-state {
+  padding: 2.5rem 1.25rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.empty-prompt {
+  color: var(--accent);
+  font-weight: 700;
+  margin-bottom: 0.4rem;
+}
+
+/* QR Modal */
+.qr-modal-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  text-align: center;
+}
+
+.qr-frame {
+  padding: 0.75rem;
+  background: #fbf6ea;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  line-height: 0;
+}
+
+.qr-frame svg {
+  width: 210px;
+  height: 210px;
+}
+
+.qr-code-label {
+  font-size: 0.82rem;
+  color: var(--accent);
+  word-break: break-all;
+}
+
+.qr-download-btn {
+  width: 100%;
+}
+
+.muted-text {
+  color: var(--muted);
+  font-size: 0.85rem;
+}

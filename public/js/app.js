@@ -17,7 +17,17 @@
   const apiBannerMessage = document.getElementById('api-banner-message');
   const apiBannerDismiss = document.getElementById('api-banner-dismiss');
 
+  const linksContainer = document.getElementById('links-container');
+  const linksCount = document.getElementById('links-count');
+  const searchInput = document.getElementById('search-input');
+  const sortSelect = document.getElementById('sort-select');
+  const paginationWrap = document.getElementById('pagination-wrap');
+  const loadMoreBtn = document.getElementById('load-more-btn');
+
   let lastCreatedCode = null;
+  let currentLinks = [];
+  let currentPage = 1;
+  let searchTimer = null;
 
   function showInlineError(msg) {
     urlError.textContent = msg;
@@ -138,6 +148,81 @@
     showApiBanner,
     hideApiBanner,
   };
+
+  async function loadLinks({ append = false, animateNewest = false } = {}) {
+    try {
+      const data = await window.SnipAPI.listLinks({
+        q: searchInput.value.trim(),
+        sort: sortSelect.value,
+        page: currentPage,
+        limit: 10,
+      });
+      hideApiBanner();
+
+      currentLinks = append ? currentLinks.concat(data.links) : data.links;
+      linksCount.textContent = String(data.pagination.total);
+      window.SnipUI.renderLinksList(linksContainer, currentLinks, { animateNewest });
+
+      if (data.pagination.hasMore) {
+        paginationWrap.classList.remove('hidden');
+      } else {
+        paginationWrap.classList.add('hidden');
+      }
+    } catch (err) {
+      showApiBanner(err.message);
+    }
+  }
+
+  window.SnipUI.onLinkCreated = () => {
+    currentPage = 1;
+    loadLinks({ append: false, animateNewest: true });
+  };
+
+  searchInput.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      currentPage = 1;
+      loadLinks();
+    }, 220);
+  });
+
+  sortSelect.addEventListener('change', () => {
+    currentPage = 1;
+    loadLinks();
+  });
+
+  loadMoreBtn.addEventListener('click', () => {
+    currentPage += 1;
+    loadLinks({ append: true });
+  });
+
+  linksContainer.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+
+    const action = btn.getAttribute('data-action');
+    const code = btn.getAttribute('data-code');
+    const url = btn.getAttribute('data-url');
+
+    if (action === 'copy') {
+      window.SnipUI.copyToClipboard(url, btn);
+    } else if (action === 'qr') {
+      window.SnipUI.openQrModal(code, url);
+    } else if (action === 'stats' && typeof window.SnipUI.openStatsModal === 'function') {
+      window.SnipUI.openStatsModal(code);
+    } else if (action === 'delete') {
+      window.SnipUI.openDeleteModal(code, async (targetCode) => {
+        await window.SnipAPI.deleteLink(targetCode);
+        if (typeof window.SnipToast === 'function') {
+          window.SnipToast(`Deleted /${targetCode}`, 'success');
+        }
+        currentPage = 1;
+        await loadLinks();
+      });
+    }
+  });
+
+  loadLinks();
 
   if (window.lucide) {
     window.lucide.createIcons();
