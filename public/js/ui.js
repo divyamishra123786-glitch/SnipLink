@@ -1,4 +1,76 @@
 (function initUI(global) {
+  const THEME_KEY = 'sniplink_theme';
+  let lastFocusedEl = null;
+
+  function applyTheme(theme) {
+    const next = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem(THEME_KEY, next);
+  }
+
+  function initTheme() {
+    const saved = localStorage.getItem(THEME_KEY);
+    applyTheme(saved === 'light' ? 'light' : 'dark');
+
+    const toggleBtn = document.getElementById('theme-toggle');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        const current = document.documentElement.getAttribute('data-theme');
+        applyTheme(current === 'light' ? 'dark' : 'light');
+      });
+    }
+  }
+
+  function showToast(message, type = 'info') {
+    const region = document.getElementById('toast-region');
+    if (!region) return;
+
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    toast.textContent = message;
+    region.appendChild(toast);
+
+    setTimeout(() => {
+      toast.classList.add('toast-leave');
+      setTimeout(() => toast.remove(), 220);
+    }, 2600);
+  }
+
+  function setupFocusTrap(modal) {
+    const focusables = modal.querySelectorAll(
+      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    );
+    if (focusables.length === 0) return;
+
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    first.focus();
+
+    if (modal.dataset.trapBound === '1') return;
+    modal.dataset.trapBound = '1';
+
+    modal.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab' || modal.classList.contains('hidden')) return;
+      const currentFocusables = modal.querySelectorAll(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      if (currentFocusables.length === 0) return;
+      const head = currentFocusables[0];
+      const tail = currentFocusables[currentFocusables.length - 1];
+
+      if (e.shiftKey && document.activeElement === head) {
+        e.preventDefault();
+        tail.focus();
+      } else if (!e.shiftKey && document.activeElement === tail) {
+        e.preventDefault();
+        head.focus();
+      }
+    });
+  }
+
+  global.SnipToast = showToast;
+  global.SnipFocusTrap = setupFocusTrap;
+
   function escapeHtml(str) {
     return String(str ?? '')
       .replace(/&/g, '&amp;')
@@ -26,20 +98,33 @@
   function openModal(modalId) {
     const modal = document.getElementById(modalId);
     if (!modal) return;
+    lastFocusedEl = document.activeElement;
     modal.classList.remove('hidden');
-    if (typeof global.SnipFocusTrap === 'function') {
-      global.SnipFocusTrap(modal);
-    }
+    setupFocusTrap(modal);
   }
 
   function closeModal(modalId) {
     const modal = document.getElementById(modalId);
     if (!modal) return;
     modal.classList.add('hidden');
+    if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
+      lastFocusedEl.focus();
+      lastFocusedEl = null;
+    }
   }
 
   function closeAllModals() {
-    document.querySelectorAll('.modal-backdrop').forEach((el) => el.classList.add('hidden'));
+    let closedAny = false;
+    document.querySelectorAll('.modal-backdrop').forEach((el) => {
+      if (!el.classList.contains('hidden')) {
+        el.classList.add('hidden');
+        closedAny = true;
+      }
+    });
+    if (closedAny && lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
+      lastFocusedEl.focus();
+      lastFocusedEl = null;
+    }
   }
 
   async function copyToClipboard(text, buttonEl) {
@@ -276,6 +361,29 @@
       e.target.classList.add('hidden');
     }
   });
+
+  // Global keyboard shortcuts: "/" focuses URL input, "Esc" closes modals
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeAllModals();
+      return;
+    }
+
+    if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const tag = document.activeElement ? document.activeElement.tagName : '';
+      const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      const modalOpen = Boolean(document.querySelector('.modal-backdrop:not(.hidden)'));
+      if (!isTyping && !modalOpen) {
+        const urlInput = document.getElementById('url-input');
+        if (urlInput) {
+          e.preventDefault();
+          urlInput.focus();
+        }
+      }
+    }
+  });
+
+  initTheme();
 
   global.SnipUI = {
     escapeHtml,
