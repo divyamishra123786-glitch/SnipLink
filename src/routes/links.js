@@ -16,8 +16,76 @@ function buildShortUrl(req, code) {
   return `${req.protocol}://${host}/${code}`;
 }
 
+function formatLinkSummary(req, link) {
+  const isExpired = Boolean(link.expiresAt && new Date(link.expiresAt).getTime() <= Date.now());
+  return {
+    code: link.code,
+    shortUrl: buildShortUrl(req, link.code),
+    url: link.url,
+    createdAt: link.createdAt,
+    expiresAt: link.expiresAt,
+    totalClicks: link.totalClicks || 0,
+    expired: isExpired,
+  };
+}
+
 function createLinksRouter(storage) {
   const router = express.Router();
+
+  // GET /api/links — List links owned by the caller's X-Owner-Token
+  router.get('/', async (req, res, next) => {
+    try {
+      const ownerHash = getOwnerHash(req);
+      const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+      const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 10));
+      const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
+      const sort = req.query.sort === 'clicks' ? 'clicks' : 'newest';
+
+      if (!ownerHash) {
+        return res.json({
+          links: [],
+          pagination: { page, limit, total: 0, totalPages: 0, hasMore: false },
+        });
+      }
+
+      const allLinks = await storage.getAll();
+      let owned = allLinks.filter((link) => link.ownerHash === ownerHash);
+
+      if (q) {
+        owned = owned.filter(
+          (link) =>
+            link.code.toLowerCase().includes(q) ||
+            link.url.toLowerCase().includes(q)
+        );
+      }
+
+      owned.sort((a, b) => {
+        if (sort === 'clicks') {
+          const diff = (b.totalClicks || 0) - (a.totalClicks || 0);
+          if (diff !== 0) return diff;
+        }
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      });
+
+      const total = owned.length;
+      const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
+      const offset = (page - 1) * limit;
+      const paged = owned.slice(offset, offset + limit).map((link) => formatLinkSummary(req, link));
+
+      return res.json({
+        links: paged,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages,
+          hasMore: page < totalPages,
+        },
+      });
+    } catch (err) {
+      return next(err);
+    }
+  });
 
   // POST /api/links — Create a new shortened link
   router.post('/', async (req, res, next) => {
@@ -93,6 +161,34 @@ function createLinksRouter(storage) {
           error: { code: 'ALIAS_TAKEN', message: 'This alias is already in use.' },
         });
       }
+      return next(err);
+    }
+  });
+
+  // DELETE /api/links/:code — Delete a link owned by the caller
+  router.delete('/:code', async (req, res, next) => {
+    try {
+      const ownerHash = getOwnerHash(req);
+      const link = await storage.findByCode(req.params.code);
+
+      if (!link) {
+        return res.status(404).json({
+          error: { code: 'NOT_FOUND', message: 'Link not found.' },
+        });
+      }
+
+      if (!ownerHash || link.ownerHash !== ownerHash) {
+        return res.status(403).json({
+          error: {
+            code: 'FORBIDDEN',
+            message: 'You do not have permission to delete this link.',
+          },
+        });
+      }
+
+      await storage.deleteByCode(link.code);
+      return res.json({ deleted: true, code: link.code });
+    } catch (err) {
       return next(err);
     }
   });
