@@ -182,13 +182,83 @@
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
       currentPage = 1;
-      loadLinks();
+      function startPlaceholderTyping() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+    const samples = [
+      'https://github.com/nodejs/node/releases',
+      'https://developer.mozilla.org/en-US/docs/Web',
+      'https://expressjs.com/en/guide/routing.html',
+    ];
+    let sampleIdx = 0;
+    let charIdx = samples[0].length;
+    let deleting = true;
+
+    setInterval(() => {
+      if (document.activeElement === urlInput || urlInput.value.length > 0) {
+        return;
+      }
+      const target = samples[sampleIdx];
+      if (deleting) {
+        charIdx = Math.max(8, charIdx - 2);
+        if (charIdx <= 8) {
+          deleting = false;
+          sampleIdx = (sampleIdx + 1) % samples.length;
+        }
+      } else {
+        charIdx = Math.min(target.length, charIdx + 1);
+        if (charIdx >= target.length) {
+          deleting = true;
+        }
+      }
+      urlInput.setAttribute('placeholder', samples[sampleIdx].slice(0, charIdx));
+    }, 85);
+  }
+
+  startPlaceholderTyping();
+  loadLinks();
     }, 220);
   });
 
   sortSelect.addEventListener('change', () => {
     currentPage = 1;
-    loadLinks();
+    function startPlaceholderTyping() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+    const samples = [
+      'https://github.com/nodejs/node/releases',
+      'https://developer.mozilla.org/en-US/docs/Web',
+      'https://expressjs.com/en/guide/routing.html',
+    ];
+    let sampleIdx = 0;
+    let charIdx = samples[0].length;
+    let deleting = true;
+
+    setInterval(() => {
+      if (document.activeElement === urlInput || urlInput.value.length > 0) {
+        return;
+      }
+      const target = samples[sampleIdx];
+      if (deleting) {
+        charIdx = Math.max(8, charIdx - 2);
+        if (charIdx <= 8) {
+          deleting = false;
+          sampleIdx = (sampleIdx + 1) % samples.length;
+        }
+      } else {
+        charIdx = Math.min(target.length, charIdx + 1);
+        if (charIdx >= target.length) {
+          deleting = true;
+        }
+      }
+      urlInput.setAttribute('placeholder', samples[sampleIdx].slice(0, charIdx));
+    }, 85);
+  }
+
+  startPlaceholderTyping();
+  loadLinks();
   });
 
   loadMoreBtn.addEventListener('click', () => {
@@ -222,6 +292,41 @@
     }
   });
 
+  function startPlaceholderTyping() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+    const samples = [
+      'https://github.com/nodejs/node/releases',
+      'https://developer.mozilla.org/en-US/docs/Web',
+      'https://expressjs.com/en/guide/routing.html',
+    ];
+    let sampleIdx = 0;
+    let charIdx = samples[0].length;
+    let deleting = true;
+
+    setInterval(() => {
+      if (document.activeElement === urlInput || urlInput.value.length > 0) {
+        return;
+      }
+      const target = samples[sampleIdx];
+      if (deleting) {
+        charIdx = Math.max(8, charIdx - 2);
+        if (charIdx <= 8) {
+          deleting = false;
+          sampleIdx = (sampleIdx + 1) % samples.length;
+        }
+      } else {
+        charIdx = Math.min(target.length, charIdx + 1);
+        if (charIdx >= target.length) {
+          deleting = true;
+        }
+      }
+      urlInput.setAttribute('placeholder', samples[sampleIdx].slice(0, charIdx));
+    }, 85);
+  }
+
+  startPlaceholderTyping();
   loadLinks();
 
   if (window.lucide) {
