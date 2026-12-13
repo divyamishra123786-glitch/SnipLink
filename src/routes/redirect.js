@@ -1,4 +1,5 @@
 const express = require('express');
+const { parseUserAgent } = require('../utils/userAgent');
 
 /**
  * Extract the hostname from a Referer header, returning "direct" if absent or invalid.
@@ -144,7 +145,7 @@ function createRedirectRouter(storage) {
       const clickEvent = {
         ts: new Date().toISOString(),
         referrer: parseReferrerHost(req.get('referer')),
-        device: 'desktop',
+        device: parseUserAgent(req.get('user-agent')),
       };
 
       await storage.recordClick(link.code, clickEvent);

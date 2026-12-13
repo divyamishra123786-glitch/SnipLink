@@ -165,6 +165,63 @@ function createLinksRouter(storage) {
     }
   });
 
+  // GET /api/links/:code/stats — Return click analytics for a link
+  router.get('/:code/stats', async (req, res, next) => {
+    try {
+      const link = await storage.findByCode(req.params.code);
+      if (!link) {
+        return res.status(404).json({
+          error: { code: 'NOT_FOUND', message: 'Link not found.' },
+        });
+      }
+
+      const aggregates = link.aggregates || { referrers: {}, devices: {}, daily: {} };
+      const dailyMap = aggregates.daily || {};
+
+      // Build contiguous 14-day series (UTC YYYY-MM-DD) ending today
+      const clicksPerDay = [];
+      const now = new Date();
+      for (let i = 13; i >= 0; i -= 1) {
+        const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
+        const key = d.toISOString().slice(0, 10);
+        clicksPerDay.push({
+          date: key,
+          clicks: dailyMap[key] || 0,
+        });
+      }
+
+      const topReferrers = Object.entries(aggregates.referrers || {})
+        .map(([referrer, clicks]) => ({ referrer, clicks }))
+        .sort((a, b) => b.clicks - a.clicks)
+        .slice(0, 10);
+
+      const rawDevices = aggregates.devices || {};
+      const deviceBreakdown = {
+        desktop: rawDevices.desktop || 0,
+        mobile: rawDevices.mobile || 0,
+        tablet: rawDevices.tablet || 0,
+        bot: rawDevices.bot || 0,
+      };
+
+      const isExpired = Boolean(link.expiresAt && new Date(link.expiresAt).getTime() <= Date.now());
+
+      return res.json({
+        code: link.code,
+        shortUrl: buildShortUrl(req, link.code),
+        url: link.url,
+        createdAt: link.createdAt,
+        expiresAt: link.expiresAt,
+        expired: isExpired,
+        totalClicks: link.totalClicks || 0,
+        clicksPerDay,
+        topReferrers,
+        deviceBreakdown,
+      });
+    } catch (err) {
+      return next(err);
+    }
+  });
+
   // DELETE /api/links/:code — Delete a link owned by the caller
   router.delete('/:code', async (req, res, next) => {
     try {
