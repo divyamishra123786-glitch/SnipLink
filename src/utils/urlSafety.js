@@ -38,11 +38,18 @@ function isPrivateIpv6(ip) {
   if (normalized.startsWith('fe80:')) return true; // link-local
   if (normalized.startsWith('fc') || normalized.startsWith('fd')) return true; // ULA fc00::/7
 
-  // Handle IPv4-mapped IPv6 addresses like ::ffff:127.0.0.1
+  // Handle IPv4-mapped IPv6 addresses like ::ffff:127.0.0.1 or ::ffff:7f00:1
   if (normalized.startsWith('::ffff:')) {
     const mapped = normalized.slice('::ffff:'.length);
     if (net.isIPv4(mapped)) {
       return isPrivateIpv4(mapped);
+    }
+    const hexMatch = mapped.match(/^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+    if (hexMatch) {
+      const hi = parseInt(hexMatch[1], 16);
+      const lo = parseInt(hexMatch[2], 16);
+      const ipv4 = `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+      return isPrivateIpv4(ipv4);
     }
   }
   return false;
